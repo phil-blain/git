@@ -86,7 +86,7 @@ static int handle_octopus(int count, const char **args, int show_all)
 	for (i = count - 1; i >= 0; i--)
 		commit_list_insert(get_commit_reference(args[i]), &revs);
 
-	if (get_octopus_merge_bases(revs, &result) < 0) {
+	if (get_octopus_merge_bases(the_repository, revs, &result) < 0) {
 		commit_list_free(revs);
 		commit_list_free(result);
 		return 128;

@@ -702,7 +702,7 @@ static int get_octopus_merge_base(struct object_id *merge_base,
 		commit_list_insert(lookup_commit_reference(the_repository, fork_point),
 				   &revs);
 
-	if (get_octopus_merge_bases(revs, &result) < 0)
+	if (get_octopus_merge_bases(the_repository, revs, &result) < 0)
 		exit(128);
 	commit_list_free(revs);
 	reduce_heads_replace(&result);

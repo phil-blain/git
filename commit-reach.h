@@ -33,7 +33,9 @@ int repo_get_merge_bases_many_dirty(struct repository *r,
 				    enum merge_base_flags mb_flags,
 				    struct commit_list **result);
 
-int get_octopus_merge_bases(struct commit_list *in, struct commit_list **result);
+int get_octopus_merge_bases(struct repository *r,
+			    struct commit_list *in,
+			    struct commit_list **result);
 
 int repo_is_descendant_of(struct repository *r,
 			  struct commit *commit,

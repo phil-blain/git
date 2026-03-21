@@ -323,7 +323,8 @@ static int merge_bases_many(struct repository *r,
 	return 0;
 }
 
-int get_octopus_merge_bases(struct commit_list *in, struct commit_list **result)
+int get_octopus_merge_bases(struct repository *r, struct commit_list *in,
+			    struct commit_list **result)
 {
 	struct commit_list *i, *j, *k;
 
@@ -337,7 +338,7 @@ int get_octopus_merge_bases(struct commit_list *in, struct commit_list **result)
 
 		for (j = *result; j; j = j->next) {
 			struct commit_list *bases = NULL;
-			if (repo_get_merge_bases(the_repository, i->item,
+			if (repo_get_merge_bases(r, i->item,
 						 j->item, &bases) < 0) {
 				commit_list_free(bases);
 				commit_list_free(*result);

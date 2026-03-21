@@ -1625,7 +1625,7 @@ int cmd_merge(int argc,
 	} else {
 		struct commit_list *list = remoteheads;
 		commit_list_insert(head_commit, &list);
-		if (get_octopus_merge_bases(list, &common) < 0) {
+		if (get_octopus_merge_bases(the_repository, list, &common) < 0) {
 			free(list);
 			ret = 2;
 			goto done;
