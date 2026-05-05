@@ -171,7 +171,7 @@ test_expect_success 'refuses to drop a merge commit' '
 	)
 '
 
-test_expect_success 'refuses when descendants contain a merge commit' '
+test_expect_success 'works when descendants contain a merge commit' '
 	test_when_finished "rm -rf repo" &&
 	git init repo &&
 	(
@@ -185,8 +185,7 @@ test_expect_success 'refuses when descendants contain a merge commit' '
 		git switch - &&
 		git merge theirs &&
 
-		test_must_fail git history drop middle 2>err &&
-		test_grep "replaying merge commits is not supported yet" err
+		git history drop middle
 	)
 '
 
