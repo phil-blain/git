@@ -65,6 +65,33 @@ test_expect_success 'setup' '
 	test_commit conflicting-G G.t
 '
 
+test_expect_success 'recreate merge from identical trees' '
+	git checkout main &&
+	cat >script-from-scratch <<-\EOF &&
+	label onto
+
+	# Branch first
+	reset A
+	reword B
+	label first
+
+	# Branch second
+	reset onto
+	pick F
+	pick G
+	label second
+
+	reset onto
+	pick D
+	merge -C E first
+	EOF
+
+	test_set_sequence_editor "$(pwd)/replace-editor.sh" &&
+	set_fake_editor &&
+	FAKE_COMMIT_MESSAGE="B prime" git rebase -ir C &&
+	test_pause -a
+'
+
 test_expect_success 'create completely different structure' '
 	cat >script-from-scratch <<-\EOF &&
 	label onto
@@ -85,7 +112,7 @@ test_expect_success 'create completely different structure' '
 	EOF
 	test_config sequence.editor \""$PWD"/replace-editor.sh\" &&
 	test_tick &&
-	git rebase -i -r A main &&
+	debug -t git rebase -i -r A main &&
 	test_cmp_graph <<-\EOF &&
 	*   Merge the topic branch '\''onebranch'\''
 	|\

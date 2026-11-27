@@ -47,6 +47,7 @@
 #include "alias.h"
 #include "commit-reach.h"
 #include "rebase-interactive.h"
+#include "replay.h"
 #include "reset.h"
 #include "branch.h"
 
@@ -4172,9 +4173,11 @@ static int do_merge(struct repository *r,
 	struct replay_ctx *ctx = opts->ctx;
 	int run_commit_flags = 0;
 	struct strbuf ref_name = STRBUF_INIT;
-	struct commit *head_commit, *merge_commit, *i;
-	struct commit_list *bases = NULL, *j;
+	struct commit *head_commit, *merge_commit, *new_merge, *i;
+	struct commit_list *bases = NULL, *orig_bases = NULL, *j;
+	struct commit_list *new_parents = NULL;
 	struct commit_list *to_merge = NULL, **tail = &to_merge;
+	struct object_id *head_commit_tree, *merge_commit_tree, *forward_to;
 	const char *strategy = !opts->xopts.nr &&
 		(!opts->strategy ||
 		 !strcmp(opts->strategy, "recursive") ||
@@ -4259,6 +4262,7 @@ static int do_merge(struct repository *r,
 	 */
 	if (can_fast_forward) {
 		struct commit_list *p = commit->parents->next;
+		forward_to =  &commit->object.oid;
 
 		for (j = to_merge; j && p; j = j->next, p = p->next)
 			if (!oideq(&j->item->object.oid,
@@ -4274,9 +4278,54 @@ static int do_merge(struct repository *r,
 			can_fast_forward = 0;
 	}
 
+	/* Check if all trees involved in the merge are unchanged.
+	 * If so, we can simply create a new merge commit by
+	 * reusing the original tree and fast-forward to it */
+	new_parents = commit_list_copy(to_merge);
+	commit_list_insert(head_commit, &new_parents);
+	if (to_merge->next) {
+		if (get_octopus_merge_bases(r, new_parents, &bases) < 0) {
+			ret = -1;
+			goto leave_merge;
+		}
+	} else {
+		if (repo_get_merge_bases(r, head_commit, to_merge->item, &bases) < 0) {
+			ret = -1;
+			goto leave_merge;
+		}
+	}
+	head_commit_tree = get_commit_tree_oid(head_commit);
+	// TODO support octopus
+	merge_commit_tree = get_commit_tree_oid(to_merge->item);
+	if (oideq(head_commit_tree, get_commit_tree_oid(commit->parents->item)) &&
+	    oideq(merge_commit_tree, get_commit_tree_oid(commit->parents->next->item))) {
+		if (repo_get_merge_bases(r, commit->parents->item,
+					 commit->parents->next->item, &orig_bases) < 0) {
+			ret = -1;
+			goto leave_merge;
+		}
+		if (commit_list_count(bases) == commit_list_count(orig_bases)) {
+			int bases_have_identical_trees = 1;
+			struct commit_list *p = bases;
+			for (j = orig_bases; j && p; j = j->next, p = p->next)
+				 bases_have_identical_trees = bases_have_identical_trees &&
+							      oideq(get_commit_tree_oid(j->item),
+								    get_commit_tree_oid(p->item));
+			if (bases_have_identical_trees) {
+				new_merge = create_commit(r, repo_get_commit_tree(r, commit),
+							  commit, new_parents, REPLAY_MODE_PICK);
+				if (!new_merge) {
+					ret = -1;
+					goto leave_merge;
+				}
+				forward_to = &new_merge->object.oid;
+			}
+		}
+	}
+
 	if (can_fast_forward) {
 		rollback_lock_file(&lock);
-		ret = fast_forward_to(r, &commit->object.oid,
+		ret = fast_forward_to(r, forward_to,
 				      &head_commit->object.oid, 0, opts);
 		if (flags & TODO_EDIT_MERGE_MSG)
 			goto fast_forward_edit;
@@ -4391,11 +4440,6 @@ static int do_merge(struct repository *r,
 	}
 
 	merge_commit = to_merge->item;
-	if (repo_get_merge_bases(r, head_commit, merge_commit, &bases) < 0) {
-		ret = -1;
-		goto leave_merge;
-	}
-
 	if (bases && oideq(&merge_commit->object.oid,
 			   &bases->item->object.oid)) {
 		ret = 0;
