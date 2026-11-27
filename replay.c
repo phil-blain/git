@@ -78,18 +78,11 @@ static void generate_revert_message(struct strbuf *msg,
 	repo_unuse_commit_buffer(repo, commit, message);
 }
 
-/*
- * Build a new commit with the given tree and parent list, copying author,
- * extra headers and (for pick mode) the commit message from `based_on`.
- *
- * Takes ownership of `parents`: it will be freed before returning, even on
- * error. Parent order is preserved as supplied by the caller.
- */
-static struct commit *create_commit(struct repository *repo,
-				    struct tree *tree,
-				    struct commit *based_on,
-				    struct commit_list *parents,
-				    enum replay_mode mode)
+struct commit *create_commit(struct repository *repo,
+			     struct tree *tree,
+			     struct commit *based_on,
+			     struct commit_list *parents,
+			     enum replay_mode mode)
 {
 	struct object_id ret;
 	struct object *obj = NULL;

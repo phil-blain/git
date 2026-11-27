@@ -96,6 +96,19 @@ void replay_result_queue_update(struct replay_result *result,
 				const struct object_id *new_oid);
 
 /*
+ * Build a new commit with the given tree and parent list, copying author,
+ * extra headers and (for pick mode) the commit message from `based_on`.
+ *
+ * Takes ownership of `parents`: it will be freed before returning, even on
+ * error. Parent order is preserved as supplied by the caller.
+ */
+struct commit *create_commit(struct repository *repo,
+			     struct tree *tree,
+			     struct commit *based_on,
+			     struct commit_list *parents,
+			     enum replay_mode mode);
+
+/*
  * Replay a set of commits onto a new location. Leaves both the working tree,
  * index and references untouched. Reference updates caused by the replay will
  * be recorded in the `updates` out pointer.
