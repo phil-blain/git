@@ -19,6 +19,11 @@ enum replay_empty_commit_action {
 	REPLAY_EMPTY_COMMIT_ABORT,
 };
 
+enum replay_mode {
+	REPLAY_MODE_PICK,
+	REPLAY_MODE_REVERT,
+};
+
 /*
  * A set of options that can be passed to `replay_revisions()`.
  */
